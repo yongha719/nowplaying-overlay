@@ -1,4 +1,7 @@
 using System.Collections.Concurrent;
+using System.IO;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using NowPlayingOverlay.Core;
 
 namespace NowPlayingOverlay.Tests;
@@ -121,6 +124,9 @@ public sealed class OverlayViewModelTests
         Assert.Contains(nameof(OverlayViewModel.Artist), changedProperties);
         Assert.Contains(nameof(OverlayViewModel.HasArtist), changedProperties);
         Assert.Contains(nameof(OverlayViewModel.IsVisible), changedProperties);
+        Assert.Contains(nameof(OverlayViewModel.Accent), changedProperties);
+        Assert.Contains(nameof(OverlayViewModel.ArtistTint), changedProperties);
+        Assert.Contains(nameof(OverlayViewModel.ArtistText), changedProperties);
     }
 
     [Fact]
@@ -158,5 +164,84 @@ public sealed class OverlayViewModelTests
 
         Assert.True(viewModel.IsVisible);
         Assert.Equal("Song", viewModel.Title);
+    }
+
+    [Fact]
+    public void Track_without_art_uses_fallback_colors()
+    {
+        using var source = new FakeTrackSource();
+        var viewModel = new OverlayViewModel(source, action => action());
+
+        source.Raise(new TrackInfo("Song", "Band", null));
+
+        Assert.Equal(Color.FromRgb(0x28, 0x28, 0x28), viewModel.Accent);
+        Assert.Equal(Color.FromRgb(0xD9, 0xD9, 0xD9), viewModel.ArtistTint);
+    }
+
+    [Fact]
+    public void Track_with_red_art_sets_red_accent()
+    {
+        using var source = new FakeTrackSource();
+        var viewModel = new OverlayViewModel(source, action => action());
+
+        source.Raise(new TrackInfo("Song", "Band", CreateRedPng()));
+
+        Assert.Equal(Color.FromRgb(89, 23, 23), viewModel.Accent);
+        Assert.NotNull(viewModel.AlbumArt);
+        Assert.True(viewModel.AlbumArt.IsFrozen);
+    }
+
+    [Theory]
+    [InlineData("Band", "· Band")]
+    [InlineData("", "")]
+    [InlineData("  ", "")]
+    public void ArtistText_has_separator_or_is_empty(string artist, string expected)
+    {
+        using var source = new FakeTrackSource();
+        var viewModel = new OverlayViewModel(source, action => action());
+
+        source.Raise(new TrackInfo("Song", artist, null));
+
+        Assert.Equal(expected, viewModel.ArtistText);
+    }
+
+    [Fact]
+    public void Queued_null_track_preserves_last_colors()
+    {
+        using var source = new FakeTrackSource();
+        var pending = new Queue<Action>();
+        var viewModel = new OverlayViewModel(source, pending.Enqueue);
+
+        source.Raise(new TrackInfo("Song", "Band", CreateRedPng()));
+        source.Raise(null);
+
+        Assert.Equal(Color.FromRgb(0x28, 0x28, 0x28), viewModel.Accent);
+        Assert.Empty(viewModel.ArtistText);
+
+        pending.Dequeue()();
+
+        var accent = viewModel.Accent;
+        var tint = viewModel.ArtistTint;
+
+        pending.Dequeue()();
+
+        Assert.False(viewModel.IsVisible);
+        Assert.Empty(viewModel.ArtistText);
+        Assert.Equal(accent, viewModel.Accent);
+        Assert.Equal(tint, viewModel.ArtistTint);
+    }
+
+    private static byte[] CreateRedPng()
+    {
+        var bitmap = BitmapSource.Create(
+            1, 1, 96, 96, PixelFormats.Bgra32, null,
+            new byte[] { 0x30, 0x30, 0xE0, 255 }, 4);
+        var encoder = new PngBitmapEncoder();
+        using var stream = new MemoryStream();
+
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        encoder.Save(stream);
+
+        return stream.ToArray();
     }
 }

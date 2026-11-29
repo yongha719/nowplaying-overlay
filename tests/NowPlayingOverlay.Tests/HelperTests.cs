@@ -9,27 +9,27 @@ namespace NowPlayingOverlay.Tests;
 public sealed class HelperTests
 {
     [Fact]
-    public void BottomRight_places_window_inside_work_area_with_margin()
+    public void TopCenter_centers_horizontally()
     {
-        var point = WindowPlacement.BottomRight(
+        var point = WindowPlacement.TopCenter(
             new Rect(0, 0, 1920, 1040),
-            new Size(340, 96),
-            16);
+            200,
+            12);
 
-        Assert.Equal(1564, point.X);
-        Assert.Equal(928, point.Y);
+        Assert.Equal(860, point.X);
+        Assert.Equal(12, point.Y);
     }
 
     [Fact]
-    public void BottomRight_respects_offset_work_area()
+    public void TopCenter_respects_offset_work_area()
     {
-        var point = WindowPlacement.BottomRight(
+        var point = WindowPlacement.TopCenter(
             new Rect(100, 50, 1820, 1030),
-            new Size(340, 96),
-            16);
+            280,
+            12);
 
-        Assert.Equal(1564, point.X);
-        Assert.Equal(968, point.Y);
+        Assert.Equal(870, point.X);
+        Assert.Equal(62, point.Y);
     }
 
     [Fact]
