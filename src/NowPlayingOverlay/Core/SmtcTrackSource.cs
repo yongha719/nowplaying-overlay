@@ -84,16 +84,9 @@ public sealed class SmtcTrackSource : ITrackSource
 
             try
             {
-                DetachSession();
-                session = manager?.GetCurrentSession();
-
-                if (session is not null)
-                {
-                    sessionHandler = (_, _) => OnMediaPropertiesChanged(generation);
-                    session.MediaPropertiesChanged += sessionHandler;
-
-                    return PublishAsync(session, revision);
-                }
+                return ReplaceSessionAsync(
+                    DetachSession,
+                    () => AttachCurrentSessionAsync(generation, revision));
             }
             catch (Exception)
             {
@@ -104,6 +97,37 @@ public sealed class SmtcTrackSource : ITrackSource
 
             return Task.CompletedTask;
         }
+    }
+
+    internal static Task ReplaceSessionAsync(Action unsubscribe, Func<Task> attachAndPublish)
+    {
+        try
+        {
+            unsubscribe();
+        }
+        catch (Exception)
+        {
+            // A disconnected old player must not prevent attaching to the new one.
+        }
+
+        return attachAndPublish();
+    }
+
+    private Task AttachCurrentSessionAsync(long generation, long revision)
+    {
+        session = manager?.GetCurrentSession();
+
+        if (session is null)
+        {
+            PublishLocked(null, revision);
+
+            return Task.CompletedTask;
+        }
+
+        sessionHandler = (_, _) => OnMediaPropertiesChanged(generation);
+        session.MediaPropertiesChanged += sessionHandler;
+
+        return PublishAsync(session, revision);
     }
 
     private void OnMediaPropertiesChanged(long generation)

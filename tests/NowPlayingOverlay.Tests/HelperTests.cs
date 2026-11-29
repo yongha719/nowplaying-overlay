@@ -70,4 +70,30 @@ public sealed class HelperTests
         Assert.Equal(2, bitmap.PixelWidth);
         Assert.Equal(2, bitmap.PixelHeight);
     }
+
+    [Theory]
+    [InlineData(3000, 1500, 256, 128)]
+    [InlineData(1500, 3000, 128, 256)]
+    public void TryDecode_bounds_large_artwork_and_preserves_aspect_ratio(
+        int width,
+        int height,
+        int expectedWidth,
+        int expectedHeight)
+    {
+        var pixels = new byte[width * height * 4];
+        var source = BitmapSource.Create(
+            width, height, 96, 96, PixelFormats.Bgra32, null, pixels, width * 4);
+        var encoder = new PngBitmapEncoder();
+        using var stream = new MemoryStream();
+
+        encoder.Frames.Add(BitmapFrame.Create(source));
+        encoder.Save(stream);
+
+        var bitmap = ThumbnailDecoder.TryDecode(stream.ToArray());
+
+        Assert.NotNull(bitmap);
+        Assert.Equal(expectedWidth, bitmap.PixelWidth);
+        Assert.Equal(expectedHeight, bitmap.PixelHeight);
+        Assert.True(bitmap.IsFrozen);
+    }
 }
