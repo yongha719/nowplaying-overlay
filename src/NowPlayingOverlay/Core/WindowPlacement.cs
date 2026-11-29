@@ -10,11 +10,4 @@ public static class WindowPlacement
             workArea.Left + (workArea.Width - width) / 2,
             workArea.Top + top);
     }
-
-    public static Point BottomRight(Rect workArea, Size size, double margin)
-    {
-        return new Point(
-            workArea.Right - size.Width - margin,
-            workArea.Bottom - size.Height - margin);
-    }
 }

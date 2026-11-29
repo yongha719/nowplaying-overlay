@@ -105,7 +105,10 @@ public sealed class DominantColorTests
     [InlineData(0x08, 0x02, 0x01)]
     [InlineData(0xFF, 0xFF, 0xFF)]
     [InlineData(0, 0, 0)]
-    public void ToBackground_and_ToTint_keep_bright_and_dark_art_readable(byte red, byte green, byte blue)
+    public void ToBackground_and_ToTint_keep_bright_and_dark_art_readable(
+        byte red,
+        byte green,
+        byte blue)
     {
         var raw = Color.FromRgb(red, green, blue);
         var background = DominantColor.ToBackground(raw);
@@ -153,7 +156,13 @@ public sealed class DominantColorTests
     [InlineData(0, 0, 255, 240, 1, 0.5)]
     [InlineData(0, 0, 0, 0, 0, 0)]
     [InlineData(255, 255, 255, 0, 0, 1)]
-    public void ToHsl_matches_known_colors(byte red, byte green, byte blue, double hue, double saturation, double lightness)
+    public void ToHsl_matches_known_colors(
+        byte red,
+        byte green,
+        byte blue,
+        double hue,
+        double saturation,
+        double lightness)
     {
         var hsl = DominantColor.ToHsl(Color.FromRgb(red, green, blue));
 
